@@ -1,19 +1,28 @@
-// One sentence: the excuse for leaving someone on read.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const line =
-  "I read it in the shower, composed a reply so perfect it deserved its own draft folder, and then my phone updated and took the masterpiece — and my courage — with it.";
+  "I read it so hard my phone needed a moment to recover, and by the time it did, replying felt like a sequel nobody asked for.";
 
-function validate(text: string): string {
-  const trimmed = text.trim();
-  if (trimmed.length === 0) throw new Error("empty line");
-  if (trimmed.includes("\n")) throw new Error("must be one sentence on one line");
-  if (trimmed.includes("http") || trimmed.includes("@")) throw new Error("no links or handles");
-  if ((trimmed.match(/[.!?]/g) ?? []).length !== 1) throw new Error("exactly one sentence");
-  return trimmed;
+function validate(text: string): void {
+  if (text.length === 0 || text.length > 280) {
+    throw new Error(`sentence must be 1-280 characters, got ${text.length}`);
+  }
+  if (/[\r\n]/.test(text)) {
+    throw new Error("entry must be a single line");
+  }
+  const terminators = text.match(/[.!?]+(?=\s|$)/g) ?? [];
+  if (terminators.length !== 1 || !/[.!?]$/.test(text)) {
+    throw new Error("entry must be exactly one sentence");
+  }
+  if (/https?:\/\/|www\.|@\w/.test(text)) {
+    throw new Error("entry must not contain links or handles");
+  }
+  if (text !== text.trim() || /\s{2,}/.test(text) || !/^[A-Z]/.test(text)) {
+    throw new Error("entry must be trimmed, single-spaced, and start capitalized");
+  }
 }
 
-const entry = validate(line);
+validate(line);
 mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", entry + "\n", "utf8");
-console.log(entry);
+writeFileSync("/output/entry.txt", line + "\n", "utf8");
+console.log(line);
